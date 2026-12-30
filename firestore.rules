@@ -1,0 +1,234 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWorldId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWorldCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 10 && code.matches('^[A-Z0-9]{6,10}$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'preferredRole', 'lastWorldId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'preferredRole', 'lastWorldId', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && data.preferredRole is string
+        && (data.preferredRole == 'girl' || data.preferredRole == 'boy')
+        && data.lastWorldId is string
+        && data.lastWorldId.size() <= 128
+        && data.lastWorldId.matches('^[a-zA-Z0-9_\\-]*$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberList(members, ownerId, partnerId) {
+      return members is list
+        && members.size() >= 1
+        && members.size() <= 2
+        && members[0] is string
+        && members[0] == ownerId
+        && (
+          (partnerId == '' && members.size() == 1)
+          || (partnerId != '' && members.size() == 2 && members[1] is string && members[1] == partnerId && partnerId != ownerId)
+        );
+    }
+
+    function isValidSharedWorld(data, worldId) {
+      return data.keys().hasAll([
+          'worldId', 'name', 'inviteCode', 'roomCode', 'ownerId', 'partnerId',
+          'memberIds', 'day', 'mins', 'coins', 'stars', 'loveLevel',
+          'lastSavedBy', 'lastSavedRole', 'version', 'state', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'worldId', 'name', 'inviteCode', 'roomCode', 'ownerId', 'partnerId',
+          'memberIds', 'day', 'mins', 'coins', 'stars', 'loveLevel',
+          'lastSavedBy', 'lastSavedRole', 'version', 'state', 'createdAt', 'updatedAt'
+        ])
+        && data.worldId is string
+        && data.worldId == worldId
+        && isValidWorldId(data.worldId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && isValidWorldCode(data.inviteCode)
+        && data.roomCode is string
+        && data.roomCode.size() <= 8
+        && data.roomCode.matches('^[A-Z0-9]{0,8}$')
+        && isValidId(data.ownerId)
+        && data.partnerId is string
+        && data.partnerId.size() <= 128
+        && data.partnerId.matches('^[a-zA-Z0-9_\\-]*$')
+        && isValidMemberList(data.memberIds, data.ownerId, data.partnerId)
+        && data.day is number
+        && data.day >= 1
+        && data.day <= 999999
+        && data.mins is number
+        && data.mins >= 0
+        && data.mins <= 1440
+        && data.coins is number
+        && data.coins >= 0
+        && data.coins <= 99999999
+        && data.stars is number
+        && data.stars >= 0
+        && data.stars <= 99999999
+        && data.loveLevel is number
+        && data.loveLevel >= 1
+        && data.loveLevel <= 100
+        && data.lastSavedBy is string
+        && data.lastSavedBy.size() >= 1
+        && data.lastSavedBy.size() <= 40
+        && data.lastSavedRole is string
+        && (data.lastSavedRole == 'girl' || data.lastSavedRole == 'boy')
+        && data.version is number
+        && data.version >= 1
+        && data.state is map
+        && data.state.keys().size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorldCodeDoc(data, code) {
+      return data.keys().hasAll(['inviteCode', 'worldId', 'ownerId', 'name', 'createdAt'])
+        && data.keys().hasOnly(['inviteCode', 'worldId', 'ownerId', 'name', 'createdAt'])
+        && data.inviteCode is string
+        && data.inviteCode == code
+        && isValidWorldCode(data.inviteCode)
+        && isValidWorldId(data.worldId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    // ── /users/{userId} (owner-only non-PII profile) ──
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredRole', 'lastWorldId', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // ── /worlds/{worldId} (shared 2-player cloud world save) ──
+    match /worlds/{worldId} {
+      allow get: if isVerified()
+        && isValidWorldId(worldId)
+        && request.auth.uid in existing().memberIds;
+
+      allow list: if isVerified()
+        && request.auth.uid in resource.data.memberIds;
+
+      allow create: if isVerified()
+        && isValidWorldId(worldId)
+        && isValidSharedWorld(incoming(), worldId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().partnerId == ''
+        && incoming().version == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/worldCodes/$(incoming().inviteCode));
+
+      allow update: if isVerified()
+        && isValidWorldId(worldId)
+        && isValidSharedWorld(incoming(), worldId)
+        && incoming().worldId == existing().worldId
+        && incoming().ownerId == existing().ownerId
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Partner claims the open second slot using a valid invite code
+          (
+            existing().partnerId == ''
+            && request.auth.uid != existing().ownerId
+            && incoming().partnerId == request.auth.uid
+            && incoming().memberIds.size() == 2
+            && incoming().memberIds[0] == existing().ownerId
+            && incoming().memberIds[1] == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['partnerId', 'memberIds', 'updatedAt'])
+            && exists(/databases/$(database)/documents/worldCodes/$(existing().inviteCode))
+            && get(/databases/$(database)/documents/worldCodes/$(existing().inviteCode)).data.worldId == worldId
+          )
+          ||
+          // Action 2: Linked member saves updated shared world progress
+          (
+            request.auth.uid in existing().memberIds
+            && incoming().partnerId == existing().partnerId
+            && incoming().memberIds == existing().memberIds
+            && incoming().version == existing().version + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'roomCode', 'day', 'mins', 'coins', 'stars', 'loveLevel',
+              'lastSavedBy', 'lastSavedRole', 'version', 'state', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidWorldId(worldId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // ── /worldCodes/{code} (non-listable invite code -> worldId lookup) ──
+    match /worldCodes/{code} {
+      allow get: if isVerified() && isValidWorldCode(code);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidWorldCode(code)
+        && isValidWorldCodeDoc(incoming(), code)
+        && existsAfter(/databases/$(database)/documents/worlds/$(incoming().worldId));
+      allow update: if false;
+      allow delete: if isVerified()
+        && isValidWorldCode(code)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

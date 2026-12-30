@@ -1,0 +1,191 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII player profile storing display name, preferred hero role, and last active shared world.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "preferredRole": {
+          "type": "string",
+          "enum": ["girl", "boy"]
+        },
+        "lastWorldId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "preferredRole", "lastWorldId", "createdAt", "updatedAt"]
+    },
+    "SharedWorld": {
+      "title": "SharedWorld",
+      "description": "Persistent shared two-player world save owned by two linked players (Zus and Piter).",
+      "type": "object",
+      "properties": {
+        "worldId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 10,
+          "pattern": "^[A-Z0-9]{6,10}$"
+        },
+        "roomCode": {
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^[A-Z0-9]{0,8}$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Bounded 1..2 member UID list for secure array-contains list queries."
+        },
+        "day": {
+          "type": "number"
+        },
+        "mins": {
+          "type": "number"
+        },
+        "coins": {
+          "type": "number"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "loveLevel": {
+          "type": "number"
+        },
+        "lastSavedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "lastSavedRole": {
+          "type": "string",
+          "enum": ["girl", "boy"]
+        },
+        "version": {
+          "type": "number"
+        },
+        "state": {
+          "type": "object",
+          "description": "Native Firestore map of shared world progress (clock, room shared state, and structured game saves)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "worldId",
+        "name",
+        "inviteCode",
+        "roomCode",
+        "ownerId",
+        "partnerId",
+        "memberIds",
+        "day",
+        "mins",
+        "coins",
+        "stars",
+        "loveLevel",
+        "lastSavedBy",
+        "lastSavedRole",
+        "version",
+        "state",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorldInviteCode": {
+      "title": "WorldInviteCode",
+      "description": "Invite-code lookup document mapping a secret 8-character world code to a SharedWorld ID.",
+      "type": "object",
+      "properties": {
+        "inviteCode": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 10,
+          "pattern": "^[A-Z0-9]{6,10}$"
+        },
+        "worldId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["inviteCode", "worldId", "ownerId", "name", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only non-PII player profile document."
+    },
+    "/worlds/{worldId}": {
+      "schema": { "$ref": "#/entities/SharedWorld" },
+      "description": "Shared two-player cloud world save accessible only to its 1-2 linked members."
+    },
+    "/worldCodes/{code}": {
+      "schema": { "$ref": "#/entities/WorldInviteCode" },
+      "description": "Non-listable secret code lookup linking an invite code to its SharedWorld ID."
+    }
+  }
+}

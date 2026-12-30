@@ -1,0 +1,6 @@
+{
+  "name": "ZusPiterWorld 2026 Online",
+  "description": "Dwugłosowa gra HD-2D online dla Zusa i Pitera: wspólny Dom, Park Wschodni, Kawiarnia u Olki, Ogień i Woda, Strzelnica, 15-minutowa doba, zaproszenia i czat na żywo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

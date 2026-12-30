@@ -1,0 +1,141 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-obsidian-950: #0c0a0f;
+  --color-obsidian-900: #14111a;
+  --color-obsidian-800: #1c1824;
+  --color-obsidian-700: #282233;
+  --color-brass-500: #d6ad60;
+  --color-brass-400: #e8c987;
+  --color-brass-300: #f6e1ad;
+  --color-zus: #f472b6;
+  --color-piter: #38bdf8;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: #0c0a0f;
+    color: #faf6ef;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid rgba(232, 201, 135, 0.75);
+    outline-offset: 2px;
+  }
+}
+
+/* 2026 Obsidian Surface — crisp layered translucent tint, ZERO backdrop-filter over Canvas2D */
+.zpw-panel {
+  background: linear-gradient(180deg, rgba(22, 19, 29, 0.96) 0%, rgba(12, 10, 16, 0.97) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 20px 56px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(214, 173, 96, 0.16),
+    inset 0 1px 0 rgba(255, 245, 224, 0.12);
+}
+
+.zpw-dock-glass {
+  background: linear-gradient(180deg, rgba(24, 20, 31, 0.80) 0%, rgba(12, 10, 16, 0.86) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.44),
+    0 0 0 1px rgba(214, 173, 96, 0.14),
+    inset 0 1px 0 rgba(255, 245, 224, 0.14);
+  transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zpw-dock-glass:hover,
+.zpw-dock-glass:focus-within,
+.zpw-dock-glass[data-dragging="true"] {
+  background: linear-gradient(180deg, rgba(28, 23, 36, 0.94) 0%, rgba(15, 12, 20, 0.96) 100%);
+  border-color: rgba(232, 201, 135, 0.42);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.56),
+    0 0 0 1px rgba(232, 201, 135, 0.22),
+    inset 0 1px 0 rgba(255, 245, 224, 0.20);
+}
+
+.zpw-btn-primary {
+  background: linear-gradient(180deg, #ecd092 0%, #d2a656 100%);
+  color: #141016;
+  border: 1px solid rgba(255, 246, 220, 0.55);
+  box-shadow: 0 6px 18px rgba(214, 173, 96, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1), filter 140ms ease;
+}
+
+.zpw-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.zpw-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.zpw-input {
+  background: rgba(9, 8, 13, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #faf6ef;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.zpw-input:focus {
+  border-color: rgba(232, 201, 135, 0.65);
+  box-shadow: 0 0 0 3px rgba(214, 173, 96, 0.14);
+  outline: none;
+}
+
+@keyframes zpwPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.zpw-pop-in {
+  animation: zpwPopIn 170ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zpw-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.zpw-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.zpw-scroll::-webkit-scrollbar-thumb {
+  background: rgba(232, 201, 135, 0.26);
+  border-radius: 999px;
+}
+
+.zpw-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(232, 201, 135, 0.45);
+}
+
+.zpw-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.zpw-no-scrollbar {
+  scrollbar-width: none;
+}
